@@ -1,0 +1,51 @@
+# render.yaml - SENTINEL backend deployment
+# Place at repo root. Render auto-detects this file.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# This repo imports the backend package as `backend.*`, so the safest Render
+# setup is to run from the repo root and reference backend paths explicitly.
+# If you later refactor imports to run from /backend directly, the alternate
+# start command is included below as a comment.
+
+services:
+  - type: web
+    name: sentinel-api
+    runtime: python
+    region: oregon
+    plan: free
+
+    buildCommand: pip install -r backend/requirements.txt
+
+    # Running from repo root (recommended for current SENTINEL imports):
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    # If you later set rootDir: backend and refactor imports accordingly, use:
+    # startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+
+    healthCheckPath: /api/v1/health
+
+    envVars:
+      - key: APP_NAME
+        value: SENTINEL API
+      - key: APP_VERSION
+        value: "0.1.0"
+      - key: DEBUG
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: CLAUDE_API_KEY
+        sync: false
+
+# -- HOW TO USE THIS FILE ---------------------------------------------
+# 1. Push this file to GitHub (public or private repo is fine)
+# 2. Go to render.com -> New -> Blueprint
+# 3. Connect your GitHub repo - Render finds render.yaml automatically
+# 4. In Render dashboard -> sentinel-api -> Environment:
+#    Set DATABASE_URL to your Supabase postgresql+asyncpg:// connection string
+#    Set FRONTEND_URL to your Vercel URL (after step 6 below)
+# 5. Click "Deploy" - Render installs requirements and starts the server
+# 6. Deploy frontend to Vercel (see README), then update FRONTEND_URL
+# ---------------------------------------------------------------------
